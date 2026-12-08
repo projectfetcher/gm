@@ -170,6 +170,20 @@ _NON_APPLY_PATH_SUBSTR = (
 # place to apply.
 _NON_APPLY_EMAIL_DOMAINS = ("gamjobs.com",)
 
+
+
+def application_markup(value):
+    from html import escape
+
+    value = str(value or "").strip()
+    if re.fullmatch(r"[\w.+%\-]+@[\w.\-]+\.[A-Za-z]{2,}", value):
+        target, label = f"mailto:{value}", "Email your application"
+    elif re.fullmatch(r"https?://[^\s/]+(?:/[^\s]*)?", value):
+        target, label = value, "Open the application page"
+    else:
+        return ""
+    return f'<p><strong>How to apply</strong><br><a href="{escape(target, quote=True)}">{label}</a></p>'
+
 def _is_real_apply_email(email: str) -> bool:
     if not email or "@" not in email:
         return False
@@ -1189,7 +1203,7 @@ def post_job_to_wordpress(job: dict) -> tuple:
 
     payload = {
         "title":          title,
-        "content":        description,
+        "content":        description + application_markup(application),
         "status":         "publish",
         "featured_media": attachment_id or 0,
         "meta": {
